@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0a3d20" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <meta name="apple-mobile-web-app-title" content="Abaco" />
+    <meta
+      name="description"
+      content="Gestione veloce fiches, cash-in, cash-out e saldi tra amici al tavolo da gioco."
+    />
+    <title>Abaco · Fiches &amp; Conti al Tavolo</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+    <link rel="apple-touch-icon" href="./icons/icon-180.png" />
+    <link rel="stylesheet" href="./css/styles.css" />
+  </head>
+  <body>
+    <div class="felt-backdrop" aria-hidden="true"></div>
+
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand" id="brandHome" role="button" tabindex="0" aria-label="Abaco Tavolo">
+          <span class="brand-chip" aria-hidden="true">
+            <svg viewBox="0 0 64 64" width="36" height="36">
+              <circle cx="24" cy="24" r="16" fill="#1a1a1e" stroke="#f0c95c" stroke-width="1.6" />
+              <circle cx="24" cy="24" r="13" fill="none" stroke="#f0c95c" stroke-width="4.2" stroke-dasharray="3.8 9.8" />
+              <circle cx="24" cy="24" r="9.5" fill="#27272d" stroke="#f0c95c" stroke-width="1.2" />
+              <circle cx="38" cy="38" r="19" fill="#ca1e1e" stroke="#fada7d" stroke-width="1.8" />
+              <circle cx="38" cy="38" r="15.4" fill="none" stroke="#fcfbf7" stroke-width="5" stroke-dasharray="4.5 11.6" />
+              <circle cx="38" cy="38" r="11.5" fill="#9b1818" stroke="#fada7d" stroke-width="1.4" />
+              <polygon points="38,31.5 43,38 38,44.5 33,38" fill="#fcfbf7" />
+            </svg>
+          </span>
+          <div class="brand-text">
+            <span class="brand-title">ABACO</span>
+            <span class="brand-sub">Fiches &amp; Saldi</span>
+          </div>
+        </div>
+
+        <nav class="topnav" aria-label="Navigazione principale">
+          <button type="button" class="nav-tab active" data-nav="table" id="navTableBtn">
+            Tavolo
+          </button>
+          <button type="button" class="nav-tab" data-nav="history" id="navHistoryBtn">
+            Storico <span class="nav-badge" id="historyCountBadge" hidden>0</span>
+          </button>
+        </nav>
+      </header>
+
+      <main id="appMain" class="main-content" aria-live="polite"></main>
+    </div>
+
+    <!-- Modal / Bottom Sheet riutilizzabile -->
+    <div id="modalBackdrop" class="modal-backdrop" hidden>
+      <div
+        id="modalSheet"
+        class="modal-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modalTitle"
+      >
+        <div class="modal-header">
+          <h2 id="modalTitle" class="modal-title">Dettagli</h2>
+          <button type="button" id="modalCloseBtn" class="icon-close-btn" aria-label="Chiudi">
+            ✕
+          </button>
+        </div>
+        <div id="modalBody" class="modal-body"></div>
+      </div>
+    </div>
+
+    <!-- Toast notifiche rapide -->
+    <div id="toastContainer" class="toast-container" aria-live="assertive"></div>
+
+    <script type="module" src="./js/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "abaco",
+  "version": "1.0.0",
+  "description": "PWA veloce e offline per la gestione fiches, cash-in e cash-out tra amici al tavolo da gioco",
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/server.mjs",
+    "test": "node --test tests/engine.test.mjs",
+    "icons": "node scripts/generate-icons.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
