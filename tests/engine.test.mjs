@@ -89,9 +89,13 @@ test('Scenario completo utente: A, B, C iniziali + rebuy B + ingresso D + uscita
   });
 
   const share = buildShareText(settled);
-  assert.match(share, /SALDI GIOCATORI/);
+  assert.match(share, /SALDI/);
   assert.match(share, /CHI PAGA CHI/);
   assert.match(share, /uscito prima/);
+  assert.match(share, /https:\/\/marcolavecchia\.github\.io\/abaco\//);
+
+  const plainShare = buildShareText(settled, { whatsapp: false });
+  assert.doesNotMatch(plainShare, /\*/);
 });
 
 test('Ottimizzatore DP trova il minimo assoluto di bonifici (meglio del greedy ingenuo)', () => {

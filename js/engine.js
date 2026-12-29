@@ -806,9 +806,14 @@ export function finalizeGame(game, finalCounts, resolutionMode = 'none', now = n
 }
 
 /**
- * Genera un testo chiaro e ordinato per WhatsApp / SMS / Messaggi con saldi completi e passaggi.
+ * Genera un testo chiaro e ordinato per WhatsApp (markdown *grassetto* / _corsivo_)
+ * oppure testo semplice per altre app, con il link per aprire o installare Abaco.
  */
-export function buildShareText(settledGame) {
+export function buildShareText(settledGame, { whatsapp = true } = {}) {
+  const b = (s) => (whatsapp ? `*${s}*` : s);
+  const it = (s) => (whatsapp ? `_${s}_` : s);
+  const APP_URL = 'https://marcolavecchia.github.io/abaco/';
+
   const dateStr = new Date(settledGame.finishedAt || settledGame.createdAt).toLocaleDateString('it-IT', {
     weekday: 'short',
     day: '2-digit',
@@ -817,39 +822,43 @@ export function buildShareText(settledGame) {
   });
 
   const totalBank = settledGame.players.reduce((s, p) => s + p.buyInCents, 0);
-  const sortedPlayers = [...settledGame.players].sort((a, b) => (b.netCents ?? 0) - (a.netCents ?? 0));
+  const sortedPlayers = [...settledGame.players].sort((a, b2) => (b2.netCents ?? 0) - (a.netCents ?? 0));
 
   const lines = [];
-  lines.push(`🎲 *ABACO · Riepilogo Serata (${dateStr})*`);
+  lines.push(`🎲 ${b(`ABACO · Conti serata (${dateStr})`)}`);
   lines.push(`Banca totale: ${formatCents(totalBank)}`);
   lines.push('');
-  lines.push('📊 *SALDI GIOCATORI*');
-
-  for (const p of sortedPlayers) {
-    const finalOut = p.finalCashOutCents ?? p.cashOutCents ?? 0;
-    const net = p.netCents ?? finalOut - p.buyInCents;
-    const icon = net > 0 ? '🟢' : net < 0 ? '🔴' : '⚪';
-    const exitTag = p.status === 'exited' ? ' _(uscito prima)_' : '';
-    lines.push(
-      `${icon} *${p.name}*: ${formatCents(net, { showSign: true })}  [preso ${formatCents(p.buyInCents)} → fine ${formatCents(finalOut)}]${exitTag}`
-    );
-  }
-
-  if (settledGame.discrepancyResolution?.label) {
-    lines.push(`_(Nota: ${settledGame.discrepancyResolution.label})_`);
-  }
-
-  lines.push('');
-  lines.push('💸 *CHI PAGA CHI*');
+  lines.push(`💸 ${b('CHI PAGA CHI')}`);
 
   if (!settledGame.transfers || settledGame.transfers.length === 0) {
     lines.push('Tutti in pari! Nessun passaggio necessario.');
   } else {
     for (const tr of settledGame.transfers) {
       const check = tr.paid ? ' ✅' : '';
-      lines.push(`• *${tr.fromName}* ➔ *${tr.toName}*: *${formatCents(tr.amountCents)}*${check}`);
+      lines.push(`• ${b(tr.fromName)} → ${b(tr.toName)}: ${b(formatCents(tr.amountCents))}${check}`);
     }
   }
+
+  lines.push('');
+  lines.push(`📊 ${b('SALDI')}`);
+
+  for (const p of sortedPlayers) {
+    const finalOut = p.finalCashOutCents ?? p.cashOutCents ?? 0;
+    const net = p.netCents ?? finalOut - p.buyInCents;
+    const icon = net > 0 ? '🟢' : net < 0 ? '🔴' : '⚪';
+    const exitTag = p.status === 'exited' ? ` ${it('(uscito prima)')}` : '';
+    lines.push(
+      `${icon} ${b(p.name)}: ${formatCents(net, { showSign: true })} (${formatCents(p.buyInCents)} → ${formatCents(finalOut)})${exitTag}`
+    );
+  }
+
+  if (settledGame.discrepancyResolution?.label) {
+    lines.push(it(`Nota: ${settledGame.discrepancyResolution.label}`));
+  }
+
+  lines.push('');
+  lines.push(`📲 ${it('Conti fatti con Abaco — aprila o installala qui:')}`);
+  lines.push(APP_URL);
 
   return lines.join('\n');
 }

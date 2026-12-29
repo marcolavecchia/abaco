@@ -1,11 +1,11 @@
-const CACHE_NAME = 'abaco-pwa-v6';
+const CACHE_NAME = 'abaco-pwa-v7';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './css/styles.css?v=6',
-  './js/app.js?v=6',
-  './js/engine.js',
+  './css/styles.css?v=7',
+  './js/app.js?v=7',
+  './js/engine.js?v=7',
   './js/storage.js',
   './icons/icon.svg',
   './icons/icon-180.png',

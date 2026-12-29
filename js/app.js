@@ -2369,11 +2369,11 @@ function renderSummaryScreen() {
 
     <!-- Azioni Condivisione & Nuova Serata -->
     <div class="action-row-2">
-      <button type="button" class="btn btn-green" id="copyWhatsappBtn">
-        Copia per WhatsApp
+      <button type="button" class="btn btn-green" id="sendWhatsappBtn">
+        Invia su WhatsApp
       </button>
       <button type="button" class="btn btn-outline-light" id="nativeShareBtn">
-        Condividi testo...
+        Condividi / Copia
       </button>
     </div>
 
@@ -2391,23 +2391,19 @@ function renderSummaryScreen() {
     });
   });
 
-  // Copia riepilogo formattato WhatsApp
-  document.getElementById('copyWhatsappBtn')?.addEventListener('click', async () => {
-    const text = buildShareText(settled);
-    try {
-      await navigator.clipboard.writeText(text);
-      showToast('Riepilogo copiato! Incollalo su WhatsApp');
-    } catch {
-      fallbackCopyText(text);
-    }
+  // Apri direttamente WhatsApp con il messaggio già pronto (l'utente sceglie il gruppo o il contatto)
+  document.getElementById('sendWhatsappBtn')?.addEventListener('click', () => {
+    const text = buildShareText(settled, { whatsapp: true });
+    const waUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
+    window.open(waUrl, '_blank', 'noopener,noreferrer');
   });
 
-  // Condivisione nativa (SMS, Telegram, AirDrop, WhatsApp singolo per amici fuori gruppo)
+  // Condivisione nativa in testo semplice (senza asterischi) oppure copia negli appunti
   document.getElementById('nativeShareBtn')?.addEventListener('click', async () => {
-    const text = buildShareText(settled);
+    const text = buildShareText(settled, { whatsapp: false });
     if (navigator.share) {
       try {
-        await navigator.share({ title: 'Abaco · Riepilogo Serata', text });
+        await navigator.share({ title: 'Abaco · Conti serata', text });
         return;
       } catch {
         // Utente ha chiuso lo sheet
