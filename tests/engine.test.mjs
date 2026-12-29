@@ -19,7 +19,6 @@ import {
   buildShareText,
   DEFAULT_CHIP_COLORS
 } from '../js/engine.js';
-import { DEFAULT_ROSTER } from '../js/storage.js';
 
 test('Scenario completo utente: A, B, C iniziali + rebuy B + ingresso D + uscita anticipata A + chiusura finale', () => {
   // 10 € = 20 fiches (0,50 € a fiche)
@@ -183,25 +182,4 @@ test('Undo ripristina perfettamente uscite anticipate e rebuy, e modalità color
   assert.equal(parseEuroToCents('12,50 €'), 1250);
   assert.equal(formatCents(-1250, { showSign: true }), '-12,50 €');
   assert.equal(centsToChips(1000, { defaultBuyInCents: 1000, chipsPerBuyIn: 20 }), 20);
-});
-
-test('Gruppo predefinito dei 12 amici è presente e gestisce serata completa a 12 giocatori', () => {
-  assert.deepEqual(DEFAULT_ROSTER, [
-    'Marco',
-    'Scassi',
-    'Elena',
-    'Arianna',
-    'Alessia',
-    'Tonio',
-    'Gigi',
-    'Latte',
-    'Fra Papeo',
-    'Vittorio',
-    'Marta',
-    'Gioacchino'
-  ]);
-
-  const game = createGame({ playerNames: DEFAULT_ROSTER });
-  assert.equal(game.players.length, 12);
-  assert.equal(getTableSummary(game).totalBankCents, 12000);
 });

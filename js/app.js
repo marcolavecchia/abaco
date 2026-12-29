@@ -24,9 +24,7 @@ import {
 } from './engine.js';
 
 import {
-  DEFAULT_ROSTER,
   loadRoster,
-  resetRosterToDefault,
   mergeIntoRoster,
   removeFromRoster,
   loadLastSetup,
@@ -42,6 +40,38 @@ import {
   deleteHistoryEntry,
   clearAllHistory
 } from './storage.js';
+
+const CHIP_COLOR_CATALOG = [
+  { name: 'Bianca', hex: '#f8fafc', rim: '#64748b', defaultCents: 50 },
+  { name: 'Rossa', hex: '#dc2626', rim: '#fecaca', defaultCents: 100 },
+  { name: 'Blu', hex: '#2563eb', rim: '#bfdbfe', defaultCents: 200 },
+  { name: 'Verde', hex: '#16a34a', rim: '#bbf7d0', defaultCents: 500 },
+  { name: 'Nera', hex: '#18181b', rim: '#fbbf24', defaultCents: 1000 },
+  { name: 'Gialla', hex: '#eab308', rim: '#fef08a', defaultCents: 2000 },
+  { name: 'Viola', hex: '#7c3aed', rim: '#ddd6fe', defaultCents: 2500 },
+  { name: 'Arancio', hex: '#ea580c', rim: '#fed7aa', defaultCents: 5000 },
+  { name: 'Bordeaux', hex: '#7f1d1d', rim: '#fca5a5', defaultCents: 10000 },
+  { name: 'Azzurra', hex: '#0ea5e9', rim: '#bae6fd', defaultCents: 1500 },
+  { name: 'Grigia', hex: '#6b7280', rim: '#e5e7eb', defaultCents: 25 },
+  { name: 'Rosa', hex: '#ec4899', rim: '#fbcfe8', defaultCents: 300 },
+  { name: 'Marrone', hex: '#78350f', rim: '#fcd34d', defaultCents: 500 },
+  { name: 'Oro', hex: '#ca8a04', rim: '#fef08a', defaultCents: 10000 }
+];
+
+function colorKey(name) {
+  return String(name || '').trim().toLocaleLowerCase('it-IT');
+}
+
+function findCatalogColor(name) {
+  const key = colorKey(name);
+  return CHIP_COLOR_CATALOG.find((c) => colorKey(c.name) === key) || null;
+}
+
+function isDuplicateColorName(colors, candidateName, ignoreIdx = -1) {
+  const key = colorKey(candidateName);
+  if (!key) return false;
+  return colors.some((c, idx) => idx !== ignoreIdx && colorKey(c.name) === key);
+}
 
 /* ---------- Stato UI Applicazione ---------- */
 const state = {
@@ -234,21 +264,21 @@ function renderSetupScreen() {
     <section class="felt-box">
       <div class="section-heading">
         <h2 class="section-title">Chi gioca stasera? (${selectedPlayers.length})</h2>
-        <div style="display:inline-flex;gap:6px;flex-wrap:wrap;">
-          ${
-            allKnownNames.length > 0
-              ? `<button type="button" class="btn btn-sm btn-outline-light" id="selectAllRosterBtn" style="padding:5px 9px;font-size:0.77rem;">
+        ${
+          allKnownNames.length > 0
+            ? `<div style="display:inline-flex;gap:6px;flex-wrap:wrap;">
+                 <button type="button" class="btn btn-sm btn-outline-light" id="selectAllRosterBtn" style="padding:5px 9px;font-size:0.77rem;">
                    Tutti
                  </button>
                  <button type="button" class="btn btn-sm btn-outline-light" id="clearSelectedRosterBtn" style="padding:5px 9px;font-size:0.77rem;">
                    Nessuno
-                 </button>`
-              : ''
-          }
-          <button type="button" class="btn btn-sm btn-outline-light" id="toggleEditRosterBtn" style="padding:5px 9px;font-size:0.77rem;">
-            ${state.editingRoster ? 'Fine modifica' : 'Gestisci'}
-          </button>
-        </div>
+                 </button>
+                 <button type="button" class="btn btn-sm btn-outline-light" id="toggleEditRosterBtn" style="padding:5px 9px;font-size:0.77rem;">
+                   ${state.editingRoster ? 'Fine modifica' : 'Gestisci'}
+                 </button>
+               </div>`
+            : ''
+        }
       </div>
 
       <form id="addRosterPlayerForm" class="add-player-row" autocomplete="off">
@@ -256,14 +286,17 @@ function renderSetupScreen() {
           type="text"
           id="newPlayerInput"
           class="input-field input-on-felt"
-          placeholder="Nome giocatore (es. Marco)"
+          placeholder="Scrivi un nome (es. Marco)"
         />
-        <button type="submit" class="btn btn-gold">Aggiungi</button>
+        <button type="submit" id="addRosterPlayerBtn" class="btn btn-gold" disabled>Aggiungi</button>
       </form>
 
       ${
         allKnownNames.length === 0
-          ? `<p class="helper-text">Scrivi i nomi dei giocatori qui sopra: resteranno già pronti per le prossime serate.</p>`
+          ? `<div class="helper-text" style="padding:10px 12px;border-radius:12px;background:rgba(255,255,255,0.08);border:1px dashed rgba(240,201,92,0.45);">
+               <strong>Prima volta qui?</strong><br/>
+               Scrivi il nome di un giocatore qui sopra (oppure più nomi separati da virgola, es. <em>Marco, Luca, Anna</em>) e poi tocca <strong>Aggiungi</strong>. Resteranno salvati sul tuo telefono per le prossime serate!
+             </div>`
           : `
             <div class="roster-grid">
               ${allKnownNames
@@ -288,15 +321,6 @@ function renderSetupScreen() {
                 .join('')}
             </div>
             <p class="helper-text">Tocca i nomi per accendere o spegnere chi è presente stasera.</p>
-            ${
-              state.editingRoster
-                ? `<div style="margin-top:10px;">
-                     <button type="button" class="btn btn-sm btn-outline-light" id="restoreDefaultRosterBtn">
-                       ↺ Ripristina gruppo predefinito (${DEFAULT_ROSTER.length})
-                     </button>
-                   </div>`
-                : ''
-            }
           `
       }
     </section>
@@ -381,18 +405,33 @@ function renderSetupScreen() {
           : `
         <div class="color-config-list">
           ${config.colors
-            .map(
-              (col, idx) => `
+            .map((col, idx) => {
+              const inCatalog = findCatalogColor(col.name);
+              const optionsHtml = [
+                ...(!inCatalog
+                  ? `<option value="${esc(col.name)}" selected>${esc(col.name)} (personalizzato)</option>`
+                  : ''),
+                ...CHIP_COLOR_CATALOG.map((cat) => {
+                  const isCurrent = colorKey(cat.name) === colorKey(col.name);
+                  const usedElsewhere = isDuplicateColorName(config.colors, cat.name, idx);
+                  return `<option value="${esc(cat.name)}" ${isCurrent ? 'selected' : ''} ${
+                    usedElsewhere ? 'disabled' : ''
+                  }>${esc(cat.name)}${usedElsewhere ? ' (già presente)' : ''}</option>`;
+                }),
+                `<option value="__custom__">Personalizzato...</option>`
+              ].join('');
+
+              return `
             <div class="color-config-row">
               ${renderChipSvg(col.hex, col.rim, 26)}
-              <input
-                type="text"
+              <select
                 class="input-field"
-                style="padding: 6px 9px; font-size: 0.88rem;"
-                value="${esc(col.name)}"
-                data-color-name="${idx}"
-                aria-label="Nome colore"
-              />
+                style="padding: 6px 8px; font-size: 0.88rem;"
+                data-color-select="${idx}"
+                aria-label="Colore fiche"
+              >
+                ${optionsHtml}
+              </select>
               <input
                 type="text"
                 inputmode="decimal"
@@ -408,8 +447,8 @@ function renderSetupScreen() {
                   : `<span></span>`
               }
             </div>
-          `
-            )
+          `;
+            })
             .join('')}
           <button type="button" class="btn btn-sm btn-outline-light" id="addColorRowBtn" style="align-self: flex-start;">
             + Aggiungi colore fiche
@@ -452,6 +491,19 @@ function bindSetupEvents() {
   // Aggiunta nomi (supporta anche lista separata da virgola: "A, B, C")
   const form = document.getElementById('addRosterPlayerForm');
   const input = document.getElementById('newPlayerInput');
+  const addBtn = document.getElementById('addRosterPlayerBtn');
+
+  function syncAddButton() {
+    if (!addBtn || !input) return;
+    const hasName = input.value
+      .split(',')
+      .some((part) => part.trim().length > 0);
+    addBtn.disabled = !hasName;
+  }
+
+  syncAddButton();
+  input?.addEventListener('input', syncAddButton);
+
   form?.addEventListener('submit', (e) => {
     e.preventDefault();
     const raw = input.value.trim();
@@ -481,7 +533,7 @@ function bindSetupEvents() {
     render();
   });
 
-  // Seleziona tutti / Nessuno / Ripristina gruppo predefinito
+  // Seleziona tutti / Nessuno
   document.getElementById('selectAllRosterBtn')?.addEventListener('click', () => {
     const all = [];
     const seen = new Set();
@@ -500,15 +552,6 @@ function bindSetupEvents() {
   document.getElementById('clearSelectedRosterBtn')?.addEventListener('click', () => {
     state.setup.selectedPlayers = [];
     persistSetup();
-    render();
-  });
-
-  document.getElementById('restoreDefaultRosterBtn')?.addEventListener('click', () => {
-    state.roster = resetRosterToDefault();
-    state.setup.selectedPlayers = [...DEFAULT_ROSTER];
-    state.editingRoster = false;
-    persistSetup();
-    showToast('Gruppo predefinito ripristinato!');
     render();
   });
 
@@ -582,15 +625,34 @@ function bindSetupEvents() {
     render();
   });
 
-  // Colori personalizzati
-  mainEl.querySelectorAll('[data-color-name]').forEach((inp) => {
-    inp.addEventListener('change', () => {
-      const idx = Number(inp.getAttribute('data-color-name'));
-      if (state.setup.config.colors[idx]) {
-        state.setup.config.colors[idx].name = inp.value.trim() || `Colore ${idx + 1}`;
-        persistSetup();
+  // Selezione colore fiche (senza duplicati + supporto colore personalizzato)
+  mainEl.querySelectorAll('[data-color-select]').forEach((sel) => {
+    sel.addEventListener('change', () => {
+      const idx = Number(sel.getAttribute('data-color-select'));
+      const current = state.setup.config.colors[idx];
+      if (!current) return;
+      const chosen = sel.value;
+
+      if (chosen === '__custom__') {
+        openColorModal({ editIdx: idx });
         render();
+        return;
       }
+
+      if (isDuplicateColorName(state.setup.config.colors, chosen, idx)) {
+        showToast(`Il colore "${chosen}" è già presente!`);
+        render();
+        return;
+      }
+
+      const preset = findCatalogColor(chosen);
+      if (preset) {
+        current.name = preset.name;
+        current.hex = preset.hex;
+        current.rim = preset.rim;
+        persistSetup();
+      }
+      render();
     });
   });
 
@@ -616,21 +678,7 @@ function bindSetupEvents() {
   });
 
   document.getElementById('addColorRowBtn')?.addEventListener('click', () => {
-    const palette = [
-      { name: 'Gialla', hex: '#eab308', rim: '#fef08a', valueCents: 2000 },
-      { name: 'Viola', hex: '#7c3aed', rim: '#ddd6fe', valueCents: 2500 },
-      { name: 'Arancio', hex: '#ea580c', rim: '#fed7aa', valueCents: 5000 }
-    ];
-    const pick = palette[state.setup.config.colors.length % palette.length];
-    state.setup.config.colors.push({
-      id: uid('col'),
-      name: pick.name,
-      hex: pick.hex,
-      rim: pick.rim,
-      valueCents: pick.valueCents
-    });
-    persistSetup();
-    render();
+    openColorModal({ editIdx: null });
   });
 
   // Switch giro iniziale automatico
@@ -1024,107 +1072,347 @@ function bindLiveEvents() {
   });
 }
 
+function openColorModal({ editIdx = null } = {}) {
+  const colors = state.setup.config.colors;
+  const isEditing = editIdx !== null && colors[editIdx];
+  const existing = isEditing ? colors[editIdx] : null;
+  const available = CHIP_COLOR_CATALOG.filter((cat) => !isDuplicateColorName(colors, cat.name, editIdx ?? -1));
+  const startAsCustom = isEditing || available.length === 0;
+  let selectedChoice = startAsCustom ? '__custom__' : available[0].name;
+  let customName = existing ? existing.name : '';
+  let customHex = existing ? existing.hex : '#7f1d1d';
+  let valueStr = existing
+    ? (existing.valueCents / 100).toFixed(2).replace('.', ',')
+    : available[0]
+      ? (available[0].defaultCents / 100).toFixed(2).replace('.', ',')
+      : '20,00';
+
+  function renderColorModal() {
+    const preset = selectedChoice !== '__custom__' ? findCatalogColor(selectedChoice) : null;
+    const previewHex = preset ? preset.hex : customHex;
+    const previewRim = preset ? preset.rim : '#fde68a';
+
+    const selectOptions = [
+      ...available.map(
+        (cat) =>
+          `<option value="${esc(cat.name)}" ${selectedChoice === cat.name ? 'selected' : ''}>${esc(cat.name)}</option>`
+      ),
+      `<option value="__custom__" ${selectedChoice === '__custom__' ? 'selected' : ''}>Colore personalizzato...</option>`
+    ].join('');
+
+    openModal(
+      isEditing ? 'Colore personalizzato fiche' : 'Aggiungi colore fiche',
+      `
+        <form id="colorModalForm" style="display:flex;flex-direction:column;gap:12px;">
+          <div style="display:flex;align-items:center;gap:12px;padding:10px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;">
+            <span id="colorPreviewChip">${renderChipSvg(previewHex, previewRim, 38)}</span>
+            <div style="font-size:0.88rem;color:var(--ink-muted);font-weight:700;">
+              Anteprima fiche
+              <div id="colorPreviewLabel" style="font-size:1rem;color:var(--ink-black);font-weight:900;">
+                ${esc(preset ? preset.name : customName || 'Nuovo colore')}
+              </div>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label-dark" for="colorChoiceSelect">Scegli colore</label>
+            <select id="colorChoiceSelect" class="input-field">${selectOptions}</select>
+          </div>
+
+          <div id="customColorFields" style="display:${selectedChoice === '__custom__' ? 'flex' : 'none'};flex-direction:column;gap:10px;">
+            <div class="field-group">
+              <label class="field-label-dark" for="customColorNameInput">Nome colore</label>
+              <input
+                type="text"
+                id="customColorNameInput"
+                class="input-field"
+                placeholder="Es. Bordeaux, Smeraldo..."
+                value="${esc(customName)}"
+              />
+            </div>
+            <div class="field-group">
+              <label class="field-label-dark" for="customColorHexInput">Tonalità</label>
+              <input
+                type="color"
+                id="customColorHexInput"
+                value="${esc(customHex)}"
+                style="width:100%;height:42px;border:1.5px solid #cbd5e1;border-radius:10px;padding:2px;background:#fff;cursor:pointer;"
+              />
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label-dark" for="colorValueInput">Valore singola fiche (€)</label>
+            <input
+              type="text"
+              inputmode="decimal"
+              id="colorValueInput"
+              class="input-field"
+              value="${esc(valueStr)}"
+              required
+            />
+          </div>
+
+          <button type="submit" class="btn btn-green btn-lg">
+            ${isEditing ? 'Salva colore' : 'Aggiungi colore'}
+          </button>
+        </form>
+      `,
+      (box) => {
+        const sel = box.querySelector('#colorChoiceSelect');
+        const valInp = box.querySelector('#colorValueInput');
+        const nameInp = box.querySelector('#customColorNameInput');
+        const hexInp = box.querySelector('#customColorHexInput');
+
+        sel?.addEventListener('change', () => {
+          selectedChoice = sel.value;
+          const cat = findCatalogColor(selectedChoice);
+          if (cat) {
+            valueStr = (cat.defaultCents / 100).toFixed(2).replace('.', ',');
+          } else {
+            valueStr = valInp.value || valueStr;
+          }
+          renderColorModal();
+        });
+
+        nameInp?.addEventListener('input', () => {
+          customName = nameInp.value;
+          const lbl = box.querySelector('#colorPreviewLabel');
+          if (lbl) lbl.textContent = customName.trim() || 'Nuovo colore';
+        });
+
+        hexInp?.addEventListener('input', () => {
+          customHex = hexInp.value;
+          const chip = box.querySelector('#colorPreviewChip');
+          if (chip) chip.innerHTML = renderChipSvg(customHex, '#fde68a', 38);
+        });
+
+        valInp?.addEventListener('input', () => {
+          valueStr = valInp.value;
+        });
+
+        box.querySelector('#colorModalForm')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const cents = parseEuroToCents(valInp.value, { allowZero: false });
+          if (!cents || cents < 1) {
+            showToast('Inserisci un valore valido in euro');
+            return;
+          }
+
+          let finalName = '';
+          let finalHex = '';
+          let finalRim = '#fde68a';
+
+          if (selectedChoice === '__custom__') {
+            finalName = (nameInp?.value || '').trim();
+            if (!finalName) {
+              showToast('Scrivi il nome del colore');
+              nameInp?.focus();
+              return;
+            }
+            finalHex = hexInp?.value || '#7f1d1d';
+            const catalogMatch = findCatalogColor(finalName);
+            if (catalogMatch) {
+              finalRim = catalogMatch.rim;
+            }
+          } else {
+            const cat = findCatalogColor(selectedChoice);
+            if (!cat) return;
+            finalName = cat.name;
+            finalHex = cat.hex;
+            finalRim = cat.rim;
+          }
+
+          if (isDuplicateColorName(colors, finalName, editIdx ?? -1)) {
+            showToast(`Il colore "${finalName}" è già presente!`);
+            return;
+          }
+
+          if (isEditing) {
+            colors[editIdx] = {
+              ...colors[editIdx],
+              name: finalName,
+              hex: finalHex,
+              rim: finalRim,
+              valueCents: cents
+            };
+          } else {
+            colors.push({
+              id: uid('col'),
+              name: finalName,
+              hex: finalHex,
+              rim: finalRim,
+              valueCents: cents
+            });
+          }
+
+          persistSetup();
+          closeModal();
+          showToast(isEditing ? `Aggiornato: ${finalName}` : `Aggiunto: ${finalName}`);
+          render();
+        });
+      }
+    );
+  }
+
+  renderColorModal();
+}
+
 function openCustomRebuyModal(playerId) {
   const game = state.activeGame;
   const player = game.players.find((p) => p.id === playerId);
   if (!player) return;
 
   const quickOptions = [500, 1000, 1500, 2000];
+  let actionMode = 'add'; // 'add' | 'sub'
+  let draftAmount = '';
 
-  openModal(
-    `Ricarica o Modifica · ${player.name}`,
-    `
-      <div style="margin-bottom:12px;font-size:0.9rem;color:var(--ink-muted);font-weight:700;">
-        Preso finora: <strong style="color:var(--ink-black);">${formatCents(player.buyInCents)}</strong>
-      </div>
+  function renderRebuyModal() {
+    const isSub = actionMode === 'sub';
+    const signSymbol = isSub ? '−' : '+';
+    const btnClass = isSub ? 'btn-danger-soft' : 'btn-green';
 
-      <div class="field-label-dark" style="margin-bottom:6px;">Tagli rapidi</div>
-      <div class="quick-amounts-grid">
-        ${quickOptions
-          .map(
-            (c) => `
-          <button type="button" class="btn btn-green btn-sm" data-fast-add="${c}">
-            +${c / 100} €
-          </button>
-        `
-          )
-          .join('')}
-      </div>
-
-      <form id="customAmountForm" style="display:flex;flex-direction:column;gap:10px;margin-top:10px;">
-        <div class="field-group">
-          <label class="field-label-dark" for="freeEuroInput">
-            Importo personalizzato in € (usa il meno es. -5 per correggere un errore)
-          </label>
-          <input
-            type="text"
-            inputmode="decimal"
-            id="freeEuroInput"
-            class="input-field"
-            placeholder="Es. 5 oppure 15"
-          />
-        </div>
-        <button type="submit" class="btn btn-green btn-lg">Applica importo</button>
-      </form>
-
-      ${
-        game.players.length > 2
-          ? `
-        <div style="margin-top:16px;padding-top:12px;border-top:1px solid #e5e7eb;text-align:center;">
-          <button type="button" class="btn btn-sm btn-danger-soft" id="removePlayerBtn">
-            Rimuovi ${esc(player.name)} dal tavolo
-          </button>
-        </div>
+    openModal(
+      `Ricarica o Correggi · ${player.name}`,
       `
-          : ''
-      }
-    `,
-    (box) => {
-      box.querySelectorAll('[data-fast-add]').forEach((b) => {
-        b.addEventListener('click', () => {
-          const cents = Number(b.getAttribute('data-fast-add'));
-          const updated = addRebuy(game, playerId, cents);
-          state.lastFlashedPlayerId = playerId;
-          persistActiveGame(updated);
-          closeModal();
-          showToast(`${player.name}: +${formatCents(cents)}`);
-          render();
+        <div style="margin-bottom:12px;font-size:0.9rem;color:var(--ink-muted);font-weight:700;">
+          Preso finora: <strong style="color:var(--ink-black);">${formatCents(player.buyInCents)}</strong>
+        </div>
+
+        <div class="segmented segmented-dark" style="margin-bottom:12px;">
+          <button
+            type="button"
+            class="seg-btn ${!isSub ? 'active' : ''}"
+            data-rebuy-mode="add"
+            style="${!isSub ? 'color:var(--win-green);' : ''}"
+          >
+            + Aggiungi
+          </button>
+          <button
+            type="button"
+            class="seg-btn ${isSub ? 'active' : ''}"
+            data-rebuy-mode="sub"
+            style="${isSub ? 'color:var(--loss-red);' : ''}"
+          >
+            − Togli / Correggi
+          </button>
+        </div>
+
+        <div class="field-label-dark" style="margin-bottom:6px;">
+          ${isSub ? 'Quanto togliere rapidamente' : 'Tagli rapidi da aggiungere'}
+        </div>
+        <div class="quick-amounts-grid">
+          ${quickOptions
+            .map(
+              (c) => `
+            <button type="button" class="btn ${btnClass} btn-sm" data-fast-apply="${c}">
+              ${signSymbol}${c / 100} €
+            </button>
+          `
+            )
+            .join('')}
+        </div>
+
+        <form id="customAmountForm" style="display:flex;flex-direction:column;gap:10px;margin-top:10px;">
+          <div class="field-group">
+            <label class="field-label-dark" for="freeEuroInput">
+              ${isSub ? 'Importo da togliere (€, senza scrivere il meno)' : 'Importo personalizzato da aggiungere (€)'}
+            </label>
+            <input
+              type="text"
+              inputmode="decimal"
+              id="freeEuroInput"
+              class="input-field"
+              placeholder="Es. 5 oppure 15"
+              value="${esc(draftAmount)}"
+            />
+          </div>
+          <button type="submit" class="btn ${btnClass} btn-lg">
+            ${isSub ? '− Togli importo' : '+ Aggiungi importo'}
+          </button>
+        </form>
+
+        ${
+          game.players.length > 2
+            ? `
+          <div style="margin-top:16px;padding-top:12px;border-top:1px solid #e5e7eb;text-align:center;">
+            <button type="button" class="btn btn-sm btn-danger-soft" id="removePlayerBtn">
+              Rimuovi ${esc(player.name)} dal tavolo
+            </button>
+          </div>
+        `
+            : ''
+        }
+      `,
+      (box) => {
+        const freeInput = box.querySelector('#freeEuroInput');
+
+        box.querySelectorAll('[data-rebuy-mode]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            actionMode = btn.getAttribute('data-rebuy-mode');
+            draftAmount = freeInput?.value || '';
+            renderRebuyModal();
+          });
         });
-      });
 
-      box.querySelector('#customAmountForm')?.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const raw = box.querySelector('#freeEuroInput').value;
-        const cents = parseEuroToCents(raw, { allowZero: false, allowNegative: true });
-        if (cents === null) {
-          showToast('Inserisci un importo valido in euro');
-          return;
-        }
-        try {
-          const updated = addRebuy(game, playerId, cents);
-          state.lastFlashedPlayerId = playerId;
-          persistActiveGame(updated);
-          closeModal();
-          showToast(`${player.name}: ${formatCents(cents, { showSign: true })}`);
-          render();
-        } catch (err) {
-          showToast(err.message);
-        }
-      });
+        freeInput?.addEventListener('input', () => {
+          draftAmount = freeInput.value;
+        });
 
-      box.querySelector('#removePlayerBtn')?.addEventListener('click', () => {
-        try {
-          const updated = removePlayerFromGame(game, playerId);
-          persistActiveGame(updated);
-          closeModal();
-          showToast(`${player.name} rimosso`);
-          render();
-        } catch (err) {
-          showToast(err.message);
-        }
-      });
-    }
-  );
+        box.querySelectorAll('[data-fast-apply]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const absCents = Number(b.getAttribute('data-fast-apply'));
+            const delta = actionMode === 'sub' ? -absCents : absCents;
+            try {
+              const updated = addRebuy(game, playerId, delta);
+              state.lastFlashedPlayerId = playerId;
+              persistActiveGame(updated);
+              closeModal();
+              showToast(`${player.name}: ${formatCents(delta, { showSign: true })}`);
+              render();
+            } catch (err) {
+              showToast(err.message);
+            }
+          });
+        });
+
+        box.querySelector('#customAmountForm')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const raw = freeInput?.value || '';
+          const parsed = parseEuroToCents(raw, { allowZero: false, allowNegative: true });
+          if (parsed === null) {
+            showToast('Inserisci un importo valido in euro');
+            return;
+          }
+          const delta = actionMode === 'sub' ? -Math.abs(parsed) : parsed;
+          try {
+            const updated = addRebuy(game, playerId, delta);
+            state.lastFlashedPlayerId = playerId;
+            persistActiveGame(updated);
+            closeModal();
+            showToast(`${player.name}: ${formatCents(delta, { showSign: true })}`);
+            render();
+          } catch (err) {
+            showToast(err.message);
+          }
+        });
+
+        box.querySelector('#removePlayerBtn')?.addEventListener('click', () => {
+          try {
+            const updated = removePlayerFromGame(game, playerId);
+            persistActiveGame(updated);
+            closeModal();
+            showToast(`${player.name} rimosso`);
+            render();
+          } catch (err) {
+            showToast(err.message);
+          }
+        });
+      }
+    );
+  }
+
+  renderRebuyModal();
 }
 
 function openLatePlayerModal() {

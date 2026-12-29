@@ -1,4 +1,4 @@
-const CACHE_NAME = 'abaco-pwa-v3';
+const CACHE_NAME = 'abaco-pwa-v4';
 const ASSETS = [
   './',
   './index.html',

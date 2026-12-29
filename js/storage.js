@@ -1,30 +1,14 @@
 /**
  * Abaco - Persistenza locale (LocalStorage) per partita attiva, ultima configurazione,
- * rubrica amici predefinita, preset salvati e storico serate cancellabile.
+ * rubrica amici, preset salvati e storico serate cancellabile.
  */
 
 import { DEFAULT_CONFIG, normalizeConfig, uid } from './engine.js';
-
-export const DEFAULT_ROSTER = [
-  'Marco',
-  'Scassi',
-  'Elena',
-  'Arianna',
-  'Alessia',
-  'Tonio',
-  'Gigi',
-  'Latte',
-  'Fra Papeo',
-  'Vittorio',
-  'Marta',
-  'Gioacchino'
-];
 
 const KEYS = {
   ACTIVE_GAME: 'abaco_active_game_v1',
   LAST_SETUP: 'abaco_last_setup_v1',
   ROSTER: 'abaco_roster_v1',
-  ROSTER_SEEDED: 'abaco_default_roster_seeded_v1',
   PRESETS: 'abaco_presets_v1',
   HISTORY: 'abaco_history_v1'
 };
@@ -90,24 +74,7 @@ export function saveRoster(names) {
 
 export function loadRoster() {
   const stored = safeRead(KEYS.ROSTER, null);
-  const seeded = safeRead(KEYS.ROSTER_SEEDED, false);
-
-  if (!Array.isArray(stored) || stored.length === 0) {
-    safeWrite(KEYS.ROSTER_SEEDED, true);
-    return saveRoster(DEFAULT_ROSTER);
-  }
-
-  if (!seeded) {
-    safeWrite(KEYS.ROSTER_SEEDED, true);
-    return saveRoster([...DEFAULT_ROSTER, ...stored]);
-  }
-
-  return stored;
-}
-
-export function resetRosterToDefault() {
-  safeWrite(KEYS.ROSTER_SEEDED, true);
-  return saveRoster(DEFAULT_ROSTER);
+  return Array.isArray(stored) ? stored : [];
 }
 
 export function mergeIntoRoster(newNames) {
@@ -125,16 +92,13 @@ export function loadLastSetup() {
   const stored = safeRead(KEYS.LAST_SETUP, null);
   if (!stored) {
     return {
-      selectedPlayers: [...DEFAULT_ROSTER],
+      selectedPlayers: [],
       initialBuyInForAll: true,
       config: normalizeConfig(DEFAULT_CONFIG)
     };
   }
   return {
-    selectedPlayers:
-      Array.isArray(stored.selectedPlayers) && stored.selectedPlayers.length > 0
-        ? stored.selectedPlayers
-        : [...DEFAULT_ROSTER],
+    selectedPlayers: Array.isArray(stored.selectedPlayers) ? stored.selectedPlayers : [],
     initialBuyInForAll: stored.initialBuyInForAll !== false,
     config: normalizeConfig(stored.config || DEFAULT_CONFIG)
   };
