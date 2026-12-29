@@ -1,10 +1,10 @@
-const CACHE_NAME = 'abaco-pwa-v5';
+const CACHE_NAME = 'abaco-pwa-v6';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './css/styles.css',
-  './js/app.js',
+  './css/styles.css?v=6',
+  './js/app.js?v=6',
   './js/engine.js',
   './js/storage.js',
   './icons/icon.svg',
@@ -16,7 +16,18 @@ const ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches
+      .open(CACHE_NAME)
+      .then((cache) =>
+        Promise.all(
+          ASSETS.map((url) =>
+            fetch(url, { cache: 'no-cache' }).then((res) => {
+              if (res && res.ok) return cache.put(url, res);
+            })
+          )
+        )
+      )
+      .then(() => self.skipWaiting())
   );
 });
 
@@ -31,12 +42,12 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Strategia Network-First con fallback istantaneo alla Cache Offline
+// Strategia Network-First (senza cache HTTP vecchia) con fallback offline
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, { cache: 'no-cache' })
       .then((response) => {
         if (response && response.status === 200 && response.type === 'basic') {
           const copy = response.clone();

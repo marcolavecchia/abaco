@@ -1084,12 +1084,11 @@ body {
   background: #ffffff;
   border: 1.5px solid #e5e7eb;
   border-radius: 14px;
-  padding: 12px 13px;
+  padding: 11px 13px;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  transition: opacity 0.15s ease, background 0.15s ease;
+  flex-direction: column;
+  gap: 8px;
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
 
 .transfer-card.is-paid {
@@ -1098,11 +1097,10 @@ body {
 }
 
 .transfer-flow {
-  flex: 1;
-  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 8px;
+  min-width: 0;
 }
 
 .transfer-names {
@@ -1110,8 +1108,8 @@ body {
   align-items: center;
   flex-wrap: nowrap;
   min-width: 0;
-  gap: 5px;
-  font-size: clamp(0.8rem, 3.6vw, 0.96rem);
+  gap: 6px;
+  font-size: clamp(0.9rem, 3.8vw, 1.04rem);
   font-weight: 900;
   color: var(--ink-black);
 }
@@ -1127,7 +1125,7 @@ body {
   flex-shrink: 0;
   color: var(--ink-subtle);
   font-weight: 900;
-  font-size: 0.85em;
+  font-size: 0.88em;
 }
 
 .transfer-amount-badge {
@@ -1136,9 +1134,9 @@ body {
   white-space: nowrap;
   background: #111827;
   color: var(--gold-bright);
-  padding: 2px 7px;
+  padding: 2px 8px;
   border-radius: 7px;
-  font-size: clamp(0.76rem, 3.4vw, 0.9rem);
+  font-size: clamp(0.84rem, 3.5vw, 0.96rem);
   font-weight: 900;
   font-variant-numeric: tabular-nums;
 }
@@ -1148,7 +1146,17 @@ body {
   color: #ffffff;
 }
 
+.transfer-bottom-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
 .transfer-sentence {
+  flex: 1;
+  min-width: 0;
   font-size: 0.78rem;
   font-weight: 600;
   color: var(--ink-muted);
@@ -1163,9 +1171,9 @@ body {
   background: #f8fafc;
   color: var(--ink-black);
   border-radius: 10px;
-  width: 102px;
-  flex: 0 0 102px;
-  padding: 8px 6px;
+  width: 108px;
+  flex: 0 0 108px;
+  padding: 7px 6px;
   font-size: 0.76rem;
   font-weight: 800;
   text-align: center;

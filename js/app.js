@@ -2285,25 +2285,25 @@ function renderSummaryScreen() {
             .map(
               (tr) => `
             <div class="transfer-card ${tr.paid ? 'is-paid' : ''}">
-              <div class="transfer-flow">
-                <div class="transfer-names">
-                  <span class="transfer-person" title="${esc(tr.fromName)}">${esc(tr.fromName)}</span>
-                  <span class="transfer-arrow">➔</span>
-                  <span class="transfer-amount-badge">${formatCents(tr.amountCents)}</span>
-                  <span class="transfer-arrow">➔</span>
-                  <span class="transfer-person" title="${esc(tr.toName)}">${esc(tr.toName)}</span>
-                </div>
-                <div class="transfer-sentence">
+              <div class="transfer-names">
+                <span class="transfer-person" title="${esc(tr.fromName)}">${esc(tr.fromName)}</span>
+                <span class="transfer-arrow">➔</span>
+                <span class="transfer-amount-badge">${formatCents(tr.amountCents)}</span>
+                <span class="transfer-arrow">➔</span>
+                <span class="transfer-person" title="${esc(tr.toName)}">${esc(tr.toName)}</span>
+              </div>
+              <div class="transfer-bottom-row">
+                <div class="transfer-sentence" title="${esc(tr.fromName)} deve dare ${formatCents(tr.amountCents)} a ${esc(tr.toName)}">
                   <strong>${esc(tr.fromName)}</strong> deve dare <strong>${formatCents(tr.amountCents)}</strong> a <strong>${esc(tr.toName)}</strong>
                 </div>
+                <button
+                  type="button"
+                  class="paid-toggle-btn ${tr.paid ? 'paid' : ''}"
+                  data-toggle-paid="${esc(tr.id)}"
+                >
+                  ${tr.paid ? '✓ Saldato' : 'Segna saldato'}
+                </button>
               </div>
-              <button
-                type="button"
-                class="paid-toggle-btn ${tr.paid ? 'paid' : ''}"
-                data-toggle-paid="${esc(tr.id)}"
-              >
-                ${tr.paid ? '✓ Saldato' : 'Segna saldato'}
-              </button>
             </div>
           `
             )
