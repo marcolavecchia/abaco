@@ -2287,11 +2287,11 @@ function renderSummaryScreen() {
             <div class="transfer-card ${tr.paid ? 'is-paid' : ''}">
               <div class="transfer-flow">
                 <div class="transfer-names">
-                  <span>${esc(tr.fromName)}</span>
+                  <span class="transfer-person" title="${esc(tr.fromName)}">${esc(tr.fromName)}</span>
                   <span class="transfer-arrow">➔</span>
                   <span class="transfer-amount-badge">${formatCents(tr.amountCents)}</span>
                   <span class="transfer-arrow">➔</span>
-                  <span>${esc(tr.toName)}</span>
+                  <span class="transfer-person" title="${esc(tr.toName)}">${esc(tr.toName)}</span>
                 </div>
                 <div class="transfer-sentence">
                   <strong>${esc(tr.fromName)}</strong> deve dare <strong>${formatCents(tr.amountCents)}</strong> a <strong>${esc(tr.toName)}</strong>
